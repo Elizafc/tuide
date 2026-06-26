@@ -77,6 +77,29 @@ end, { desc = "Reload Neovim configuration" })
 -- Quick edit configuration file
 vim.keymap.set("n", "<leader>rc", "<cmd>e $MYVIMRC<CR>", { desc = "Edit Neovim config file" })
 
+-- Open Mason
+vim.keymap.set("n", "<leader>pm", "<cmd>Mason<cr>", { desc = "Open Mason" })
+
+-- List all plugins
+vim.keymap.set("n", "<leader>pl", "<cmd>lua vim.pack.update(nil, { offline = true })<cr>", { desc = "List plugins" })
+
+-- Update all plugins
+vim.keymap.set("n", "<leader>pu", "<cmd>lua vim.pack.update()<cr>", { desc = "update plugins" })
+
+-- File finder
+vim.keymap.set("n", "<leader>ff", function() require("fff").find_files() end, { desc = "FFFind files" })
+
+-- File grep
+vim.keymap.set("n", "<leader>fg", function() require("fff").live_grep() end, { desc = "Live Grep" })
+
+vim.keymap.set('n', '<leader>rr', ':RunCode<CR>', { noremap = true, silent = false })
+vim.keymap.set('n', '<leader>rf', ':RunFile<CR>', { noremap = true, silent = false })
+vim.keymap.set('n', '<leader>rft', ':RunFile tab<CR>', { noremap = true, silent = false })
+vim.keymap.set('n', '<leader>rp', ':RunProject<CR>', { noremap = true, silent = false })
+vim.keymap.set('n', '<leader>rc', ':RunClose<CR>', { noremap = true, silent = false })
+vim.keymap.set('n', '<leader>crf', ':CRFiletype<CR>', { noremap = true, silent = false })
+vim.keymap.set('n', '<leader>crp', ':CRProjects<CR>', { noremap = true, silent = false })
+
 -- Diagnostic Config & Keymaps
 vim.diagnostic.config({
     update_in_insert = false,

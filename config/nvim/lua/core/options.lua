@@ -5,6 +5,7 @@ vim.opt.number = true -- Show line numbers
 vim.opt.relativenumber = true -- Show line numbers relative to the current line
 vim.opt.cursorline = true -- Highlight current line
 vim.opt.scrolloff = 8 -- Keep at least 8 lines above/below cursor
+vim.opt.clipboard = "unnamedplus" -- Share neovim's clipboard with system's clipboard
 
 -- [[ Behavior ]]
 vim.opt.autoindent = true -- Use same indent from previous line

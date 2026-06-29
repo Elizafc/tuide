@@ -1,0 +1,10 @@
+neovim
+kmscon
+tmux
+npm
+nodejs
+tree-sitter-cli
+rustup
+unzip
+fzf
+ripgrep

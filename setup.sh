@@ -139,7 +139,7 @@ log_info "  → $SCRIPT_DIR/etc to /etc"
 cp ".bashrc" "$HOME_DIR/"
 log_info "  → .bashrc to $HOME_DIR"
 
-sudo systemctl disable getty@tty3.service
-sudo systemctl enable kmsconvt@tty3.service
+sudo systemctl enable kmsconvt@.service
+sudo systemctl disable getty@.service
 
 log_info "✅ Setup complete! You may need to reboot your pc"

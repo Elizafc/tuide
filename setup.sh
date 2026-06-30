@@ -127,7 +127,7 @@ deploy_dir() {
     [[ -d "$src" ]] || return
 
     mkdir -p "$dest"
-    cp -r "$src/*" "$dest/"
+    cp -r "$src/." "$dest/"
     log_info "  → $(basename $src) to $dest"
 }
 

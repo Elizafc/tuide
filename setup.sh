@@ -127,14 +127,15 @@ deploy_dir() {
     [[ -d "$src" ]] || return
 
     mkdir -p "$dest"
-    cp -r "$src/." "$dest/"
+    cp -r "$src/*" "$dest/"
     log_info "  → $(basename $src) to $dest"
 }
 
 # ── Directory Mapping ─────────────────────────────────────────────────────
-deploy_dir "$SCRIPT_DIR/bin"      "$HOME_DIR/bin"
-deploy_dir "$SCRIPT_DIR/dotfiles" "$HOME_DIR"
-deploy_dir "$SCRIPT_DIR/etc"      "/etc"
+deploy_dir "$SCRIPT_DIR/bin"              "$HOME_DIR/bin"
+deploy_dir "$SCRIPT_DIR/dotfiles/config"  "$HOME_DIR/.config"
+deploy_dir "$SCRIPT_DIR/etc"              "/etc"
+cp ".bashrc" "$HOME_DIR/"
 
 # /etc requires root privileges
 if [[ $EUID -ne 0 && -d "$SCRIPT_DIR/etc" ]]; then

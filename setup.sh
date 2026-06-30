@@ -134,8 +134,10 @@ deploy_dir() {
 # ── Directory Mapping ─────────────────────────────────────────────────────
 deploy_dir "$SCRIPT_DIR/bin"              "$HOME_DIR/bin"
 deploy_dir "$SCRIPT_DIR/dotfiles/config"  "$HOME_DIR/.config"
-sudo deploy_dir "$SCRIPT_DIR/etc"              "/etc"
+sudo cp    "$SCRIPT_DIR/etc/."            "/etc"
+log_info "  → $(basename $SCRIPT_DIR/etc/.) to /etc"
 cp ".bashrc" "$HOME_DIR/"
+log_info "  → $(basename .bashrc) to $HOME_DIR"
 
 # /etc requires root privileges
 if [[ $EUID -ne 0 && -d "$SCRIPT_DIR/etc" ]]; then

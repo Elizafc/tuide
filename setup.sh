@@ -11,96 +11,134 @@ log_info()  { echo -e "${GREEN}[INFO]${NC}  $1"; }
 log_warn()  { echo -e "${YELLOW}[WARN]${NC} $1"; }
 log_error() { echo -e "${RED}[ERROR]${NC} $1"; exit 1; }
 
-# ── Variables ──────────────────────────────────────────────────────────────
+# ── Paths ──────────────────────────────────────────────────────────────────
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DEPS_FILE="$SCRIPT_DIR/dependencies.txt"
 HOME_DIR="$HOME"
 
-log_info "Starting dev-environment deployment from: $SCRIPT_DIR"
+log_info "Starting dev-environment deployment..."
 
 # ── 1. Install dependencies from dependencies.txt ─────────────────────────
-DEPS_FILE="dependencies.txt"
-if [[ -f "$SCRIPT_DIR/$DEPS_FILE" ]]; then
-    log_info "Installing packages from $DEPS_FILE..."
+if [[ -f "$DEPS_FILE" ]]; then
+    log_info "Found dependencies.txt. Installing packages..."
 
     # Detect package manager
     if command -v apt-get &>/dev/null; then
+        PKG_MGR="apt"
         PKG_CMD="sudo apt-get install -y"
     elif command -v pacman &>/dev/null; then
+        PKG_MGR="pacman"
         PKG_CMD="sudo pacman -S --noconfirm"
     elif command -v dnf &>/dev/null; then
+        PKG_MGR="dnf"
         PKG_CMD="sudo dnf install -y"
     elif command -v brew &>/dev/null; then
+        PKG_MGR="brew"
         PKG_CMD="brew install"
     else
-        log_error "No supported package manager found (apt, pacman, dnf, brew)."
+        log_error "No supported package manager found."
     fi
 
+    # ── Package Name Overrides ────────────────────────────────────────────
+    # Mappings for packages with different names per distro
+    declare -A PKG_OVERRIDES
+    # Fonts: Arch uses ttf-..., Debian uses fonts-..., Fedora uses fonts-all
+    PKG_OVERRIDES["jetbrains-mono-nerd"]="ttf-jetbrains-mono-nerd"
+
+    # Build tools: Arch has base-devel, Debian build-essential
+    PKG_OVERRIDES["build-tools"]="base-devel"
+
+    # Helper to resolve names
+    resolve_pkg_name() {
+        local canonical="$1"
+
+        # Special case for build-tools on DNF (Fedora/RHEL)
+        if [[ "$canonical" == "build-tools" && "$PKG_MGR" == "dnf" ]]; then
+            echo "gcc make autoconf automake"
+            return
+        fi
+
+        if [[ -n "${PKG_OVERRIDES[$canonical]+_}" ]]; then
+            # Map to distro-specific name
+            local distro_name="${PKG_OVERRIDES[$canonical]}"
+
+            # Special case: DNF tree-sitter is just 'tree-sitter'
+            if [[ "$canonical" == "tree-sitter-cli" && "$PKG_MGR" == "dnf" ]]; then
+                distro_name="tree-sitter"
+            fi
+
+            echo "$distro_name"
+        else
+            # No override, use canonical name
+            echo "$canonical"
+        fi
+    }
+
+    # Install Loop
     while IFS= read -r line || [[ -n "$line" ]]; do
         [[ -z "$line" || "$line" =~ ^[[:space:]]*# ]] && continue
-        dep="$(echo "$line" | xargs)"
-        log_info "  → Installing: $dep"
-        $PKG_CMD "$dep"
-    done < "$SCRIPT_DIR/$DEPS_FILE"
+
+        canonical_dep="$(echo "$line" | xargs)"
+        resolved_dep="$(resolve_pkg_name "$canonical_dep")"
+
+        log_info "  → Installing: $canonical_dep -> $resolved_dep ($PKG_MGR)"
+        $PKG_CMD "$resolved_dep"
+    done < "$DEPS_FILE"
     log_info "Dependencies installed successfully."
 else
-    log_warn "File '$DEPS_FILE' not found in root. Skipping dependency install."
+    log_warn "dependencies.txt not found. Skipping package install."
 fi
 
-# ── 2. Install & configure Rust ──────────────────────────────────────────
-log_info "Configuring Rust toolchain..."
+# ── 2. Install & configure Rustup ─────────────────────────────────────────
+log_info "Setting up Rust toolchain..."
+if command -v rustup &>/dev/null; then
+    log_info "rustup is already installed."
+else
+    log_info "Installing rustup..."
+    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+    export PATH="$HOME/.cargo/bin:$PATH"
+fi
 
+# Ensure 'stable' is installed and set as default
 rustup install stable
 rustup default stable
-log_info "Rust configured: $(rustup show active-toolchain)"
+log_info "Rust toolchain configured: $(rustup show active-toolchain)"
 
-# ── 3. Deploy files ──────────────────────────────────────────────────────
-log_info "Deploying repository contents..."
+# ── 3. Deploy repository contents ─────────────────────────────────────────
+log_info "Deploying files to home directories..."
 
-# Helper functions
-copy_file() {
+deploy_file() {
     local src="$1" dest="$2"
-    [[ ! -f "$src" ]] && return
+    [[ -f "$src" ]] || return
 
     mkdir -p "$(dirname "$dest")"
+
     if [[ -e "$dest" ]]; then
-        local backup="${dest}.$(date +%Y%m%d%H%M%S).bak"
-        mv "$dest" "$backup"
-        log_info "  Backed up existing file -> $(basename $backup)"
+        local backup="${dest}.$(date +%s).bak"
+        cp "$dest" "$backup"
+        log_info "  Backed up $(basename $dest) → $backup"
     fi
     cp "$src" "$dest"
-    log_info "  Copied $(basename "$src") -> $dest"
+    log_info "  → $(basename $src) to $dest"
 }
 
-copy_dir() {
+deploy_dir() {
     local src="$1" dest="$2"
-    [[ ! -d "$src" ]] && return
+    [[ -d "$src" ]] || return
 
     mkdir -p "$dest"
-    (cd "$src" && cp -a . "$dest/")
-    log_info "  Deployed $(basename "$src") -> $dest"
+    cp -r "$src/." "$dest/"
+    log_info "  → $(basename $src) to $dest"
 }
 
-# ── MAPPING SECTION ──────────────────────────────────────────────────────
-# Update the lines below to map your repo's folders to system paths.
-# Example: copy_file "repo_path/file" "/system/path"
+# ── Directory Mapping ─────────────────────────────────────────────────────
+deploy_dir "$SCRIPT_DIR/bin"      "$HOME_DIR/bin"
+deploy_dir "$SCRIPT_DIR/dotfiles" "$HOME_DIR"
+deploy_dir "$SCRIPT_DIR/etc"      "/etc"
 
-# 1. Dotfiles (Files in repo root)
-copy_file "$SCRIPT_DIR/bashrc" "$HOME_DIR/.bashrc"
-# copy_file "$SCRIPT_DIR/zshrc" "$HOME_DIR/.zshrc"
-
-# 2. Config Folders
-copy_dir "$SCRIPT_DIR/config" "$HOME_DIR/.config"
-
-# 3. Bin Folders (Executables)
-copy_dir "$SCRIPT_DIR/bin" "$HOME_DIR/bin"
-
-# 4. System Config (Requires sudo/root privileges)
-if [[ -d "$SCRIPT_DIR/etc" ]]; then
-    if [[ $EUID -ne 0 ]]; then
-        log_warn "Skipping /etc deployment (requires root). Re-run with sudo."
-    else
-        copy_dir "$SCRIPT_DIR/etc" "/etc"
-    fi
+# /etc requires root privileges
+if [[ $EUID -ne 0 && -d "$SCRIPT_DIR/etc" ]]; then
+    log_warn "Skipping /etc deployment (requires sudo)."
 fi
 
-log_info "✅ Setup complete. Restart your terminal or run: source ~/.bashrc"
+log_info "✅ Setup complete! You may need to restart your terminal or run: source ~/.bashrc"

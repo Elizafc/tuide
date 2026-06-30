@@ -135,13 +135,8 @@ deploy_dir() {
 deploy_dir "$SCRIPT_DIR/bin"              "$HOME_DIR/bin"
 deploy_dir "$SCRIPT_DIR/dotfiles/config"  "$HOME_DIR/.config"
 sudo cp  -r  "$SCRIPT_DIR/etc/."          "/etc"
-log_info "  → $(basename $SCRIPT_DIR/etc/.) to /etc"
+log_info "  → $SCRIPT_DIR/etc to /etc"
 cp ".bashrc" "$HOME_DIR/"
-log_info "  → $(basename .bashrc) to $HOME_DIR"
-
-# /etc requires root privileges
-if [[ $EUID -ne 0 && -d "$SCRIPT_DIR/etc" ]]; then
-    log_warn "Skipping /etc deployment (requires sudo)."
-fi
+log_info "  → .bashrc to $HOME_DIR"
 
 log_info "✅ Setup complete! You may need to restart your terminal or run: source ~/.bashrc"

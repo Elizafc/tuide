@@ -136,7 +136,7 @@ deploy_dir "$SCRIPT_DIR/bin"              "$HOME_DIR/bin"
 deploy_dir "$SCRIPT_DIR/dotfiles/config"  "$HOME_DIR/.config"
 sudo cp  -r  "$SCRIPT_DIR/etc/."          "/etc"
 log_info "  → $SCRIPT_DIR/etc to /etc"
-cp ".bashrc" "$HOME_DIR/"
+cp "$SCRIPT_DIR/dotfiles/.bashrc" "$HOME_DIR/"
 log_info "  → .bashrc to $HOME_DIR"
 
 sudo systemctl disable getty@tty1.service

@@ -1,4 +1,4 @@
-# 🖥️ Dev Environment
+# 🖥️ stdenv
 
 > A distraction-free, terminal-focused Linux setup inspired by the [WriterDeck philosophy](https://www.youtube.com/watch?v=E7vFdy4BEAY).
 

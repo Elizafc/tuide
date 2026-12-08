@@ -1,0 +1,15 @@
+[package]
+name = "devsetup"
+version = "0.1.0"
+edition = "2021"
+description = "Assistente interativo para montar um ambiente de desenvolvimento no terminal"
+
+[dependencies]
+# O crossterm vem junto e é reexportado como `ratatui::crossterm`,
+# o que evita ter duas versões diferentes no projeto.
+ratatui = "0.29"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

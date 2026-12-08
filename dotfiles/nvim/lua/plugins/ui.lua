@@ -2,11 +2,13 @@
 vim.pack.add({
 	"https://github.com/j-hui/fidget.nvim",
 	"https://github.com/folke/tokyonight.nvim",
+	-- "https://github.com/vimpostor/vim-tpipeline",
 	"https://github.com/brenoprata10/nvim-highlight-colors",
-	"https://github.com/vimpostor/vim-tpipeline",
-	"https://github.com/folke/which-key.nvim",
 	"https://github.com/MeanderingProgrammer/render-markdown.nvim",
+	"https://github.com/folke/which-key.nvim",
 })
+
+require("vim._core.ui2").enable()
 
 vim.cmd.colorscheme("tokyonight")
 
@@ -40,6 +42,6 @@ require("mini.statusline").setup({
 require("nvim-highlight-colors").setup({
 	render = "virtual",
 	virtual_symbol = "●",
-	virtual_symbol_prefix = " ",
+	virtual_symbol_prefix = "",
 	virtual_symbol_suffix = "",
 })
